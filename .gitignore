@@ -15,3 +15,7 @@ coverage/
 .DS_Store
 Thumbs.db
 *.log
+
+# local database and images
+backend/.data/
+backend/uploads/
