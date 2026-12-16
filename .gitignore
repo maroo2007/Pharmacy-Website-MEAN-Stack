@@ -1,0 +1,17 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# dependencies and builds
+node_modules/
+dist/
+.angular/
+coverage/
+
+# editor and system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
