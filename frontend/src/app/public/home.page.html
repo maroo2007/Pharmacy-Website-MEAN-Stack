@@ -1,0 +1,253 @@
+<div class="container top">
+  <div class="hero">
+    <app-hero />
+    <div class="side">
+      @if (side(); as s) {
+        <a class="pick" routerLink="/products" [queryParams]="{ category: s.name }">
+          <span class="photo"
+            ><img [src]="s.name === 'Skin Care' ? '/img/care-group.webp' : '/img/hero-everyday.webp'" alt="" width="935" height="765"
+          /></span>
+          <span class="foot"
+            ><b>{{ s.name }}</b
+            ><span class="round"><app-icon name="arrow-right" [size]="18" /></span
+          ></span>
+        </a>
+      } @else {
+        <div class="skeleton pick"></div>
+      }
+      @if (featured(); as f) {
+        <div class="feature">
+          <span class="flag"><app-icon name="star" [size]="13" /> Featured</span>
+          <div class="chips">
+            @for (p of f.products.slice(0, 3); track p.id) {
+              <a class="chip" [routerLink]="['/products', p.id]">{{ p.name }}</a>
+            }
+          </div>
+          <a class="name" routerLink="/products" [queryParams]="{ category: f.name }">{{ f.name }}</a>
+          <app-product-image [product]="f.products[0]" />
+        </div>
+      } @else {
+        <div class="skeleton feature"></div>
+      }
+    </div>
+  </div>
+
+  <nav class="quick" aria-label="Shortcuts">
+    <a routerLink="/products" [queryParams]="{ sort: 'newest' }"
+      ><span class="tile accent"><app-icon name="sparkles" /></span> New in</a
+    >
+    <a routerLink="/products" [queryParams]="{ sort: 'price_asc' }"
+      ><span class="tile accent"><app-icon name="badge-percent" /></span> Lowest prices</a
+    >
+    <a routerLink="/products"
+      ><span class="tile"><app-icon name="boxes" /></span> All products</a
+    >
+    <a routerLink="/orders"
+      ><span class="tile"><app-icon name="truck" /></span> My orders</a
+    >
+    <a routerLink="/careers"
+      ><span class="tile"><app-icon name="briefcase" /></span> Work with us</a
+    >
+  </nav>
+</div>
+
+@if (newest.error(); as e) {
+  <div class="container section">
+    <app-message
+      icon="circle-alert"
+      heading="The products didn't load"
+      [text]="message(e)"
+      [retry]="true"
+      (again)="newest.reload(); catalog.reload()"
+    />
+  </div>
+} @else {
+  <section class="container section" aria-labelledby="top-categories">
+    <h2 id="top-categories" class="title">Top categories</h2>
+    <app-carousel class="cats" label="Top categories">
+      @for (s of shelves(); track s.name) {
+        <a class="cat" routerLink="/products" [queryParams]="{ category: s.name }">
+          <span class="art"><app-icon [name]="icon(s.name)" [size]="60" [stroke]="1.15" /></span>
+          <span class="text"
+            ><b>{{ s.name }}</b
+            ><span>{{ names(s.products) }}</span></span
+          >
+          <span class="round"><app-icon name="arrow-right" [size]="18" /></span>
+        </a>
+      } @empty {
+        @for (n of skeletons; track n) {
+          <div class="skeleton cat"></div>
+        }
+      }
+    </app-carousel>
+  </section>
+
+  <section class="container section" aria-labelledby="arrivals">
+    <div class="panel deep">
+      <div class="head-row">
+        <div class="two-line">
+          <span class="tile big accent"><app-icon name="sparkles" [size]="26" [stroke]="1.8" /></span>
+          <h2 id="arrivals">New arrivals <span>fresh on the shelf</span></h2>
+        </div>
+        <a class="link" routerLink="/products">All products <app-icon name="arrow-right" /></a>
+      </div>
+      <div class="grid">
+        @for (p of arrivals(); track p.id) {
+          <app-product-card [product]="p" />
+        } @empty {
+          @for (n of skeletons; track n) {
+            <div class="skeleton card-wait"></div>
+          }
+        }
+      </div>
+
+      <a class="strip" routerLink="/orders">
+        <span class="tile big accent"><app-icon name="package-check" [size]="26" [stroke]="1.8" /></span>
+        <span class="words"><b>Changed your mind?</b> You can cancel an order yourself until we start preparing it.</span>
+        <span class="link">Your orders <app-icon name="arrow-right" /></span>
+      </a>
+
+      <div class="band">
+        <div>
+          <h3>Follow every order</h3>
+          <p>From the moment you place it until it's at your door.</p>
+          <a class="btn" routerLink="/orders">See your orders</a>
+        </div>
+        <ol>
+          <li><app-icon name="clipboard-list" [size]="30" [stroke]="1.5" /> Placed</li>
+          <li><app-icon name="package" [size]="30" [stroke]="1.5" /> Preparing</li>
+          <li><app-icon name="truck" [size]="30" [stroke]="1.5" /> On its way</li>
+          <li><app-icon name="house" [size]="30" [stroke]="1.5" /> Delivered</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="container section" aria-labelledby="shelves">
+    <div class="panel">
+      <div class="two-line shelf-head">
+        <span class="tile big"><app-icon name="star" [size]="26" [stroke]="1.8" /></span>
+        <h2 id="shelves">Browse the shelves <span>lowest price first</span></h2>
+      </div>
+      <div class="pills" role="group" aria-label="Category">
+        <button type="button" class="pill" [attr.aria-pressed]="!tab()" (click)="tab.set('')">All</button>
+        @for (c of catalog.categories(); track c.name) {
+          <button type="button" class="pill" [attr.aria-pressed]="tab() === c.name" (click)="tab.set(c.name)">{{ c.name }}</button>
+        }
+      </div>
+      @if (shelf.error(); as e) {
+        <app-message icon="circle-alert" heading="This shelf didn't load" [text]="message(e)" [retry]="true" (again)="shelf.reload()" />
+      } @else {
+        <app-carousel class="shelf" [label]="(tab() || 'All') + ' products'">
+          @if (shelf.hasValue()) {
+            @for (p of shelf.value().items.slice(0, 10); track p.id) {
+              <app-product-card [product]="p" />
+            }
+          } @else {
+            @for (n of skeletons; track n) {
+              <div class="skeleton card-wait"></div>
+            }
+          }
+        </app-carousel>
+      }
+    </div>
+  </section>
+}
+
+<section class="container section" aria-labelledby="jobs">
+  <div class="jobs">
+    <span class="medal"><app-icon name="briefcase-medical" [size]="38" [stroke]="1.6" /></span>
+    <div>
+      <h2 id="jobs">Work at {{ site.name }} <span>Come and join the counter.</span></h2>
+      <p>Send us an application as a <b>pharmacist</b>, <b>pharmacy technician</b>, <b>cashier</b> or <b>store manager</b>.</p>
+      <a class="btn" routerLink="/careers">Apply for a job</a>
+    </div>
+    <app-icon class="ghost" name="briefcase-medical" [size]="210" [stroke]="1.1" />
+  </div>
+</section>
+
+@if (needs().length) {
+  <section class="container section" aria-labelledby="needs">
+    <h2 id="needs" class="title">For every need</h2>
+    @for (s of needs(); track s.name) {
+      <div class="need panel">
+        <div>
+          <h3>{{ s.name }}</h3>
+          <div class="chips">
+            @for (p of s.products.slice(0, 4); track p.id) {
+              <a class="chip" [routerLink]="['/products', p.id]">{{ p.name }}</a>
+            }
+            <a class="rest" routerLink="/products" [queryParams]="{ category: s.name }">See all {{ s.count }}</a>
+          </div>
+        </div>
+        @let p = s.products[0];
+        <a class="one" [routerLink]="['/products', p.id]">
+          <app-product-image [product]="p" />
+          <span class="name"
+            >{{ p.name }}<small>{{ p.description }}</small></span
+          >
+          <span class="price num">{{ p.price | price }}</span>
+          <span class="round"><app-icon name="arrow-right" [size]="18" /></span>
+        </a>
+      </div>
+    }
+  </section>
+}
+
+<section class="about section" id="about" aria-labelledby="about-title">
+  <div class="container">
+    <div class="intro">
+      <h2 id="about-title">About {{ site.name }}</h2>
+      <p>
+        {{ site.name }} is an online pharmacy. You choose what you need here, our staff pack it, and you pay in cash when it reaches your
+        door. Nothing is charged before that.
+      </p>
+    </div>
+    <ul>
+      <li>
+        <app-icon name="banknote" [size]="28" [stroke]="1.6" />
+        <h3>Cash on delivery</h3>
+        <p>No card needed. You pay the total you saw at checkout.</p>
+      </li>
+      <li>
+        <app-icon name="truck" [size]="28" [stroke]="1.6" />
+        <h3>Order updates</h3>
+        <p>Open your order at any time to see where it has got to.</p>
+      </li>
+      <li>
+        <app-icon name="package-check" [size]="28" [stroke]="1.6" />
+        <h3>Real stock counts</h3>
+        <p>If the site lets you order it, we have it on the shelf.</p>
+      </li>
+      <li>
+        <app-icon name="ban" [size]="28" [stroke]="1.6" />
+        <h3>Easy to cancel</h3>
+        <p>One button, for as long as your order is still waiting.</p>
+      </li>
+    </ul>
+  </div>
+</section>
+
+<section class="track" aria-labelledby="track-title">
+  <form class="container" (submit)="track($event, number.value)">
+    <app-icon name="package-search" [size]="30" [stroke]="1.6" />
+    <div>
+      <h2 id="track-title">Where is my order?</h2>
+      <p id="track-help">Enter the order number from your confirmation page.</p>
+    </div>
+    <div class="box">
+      <input
+        #number
+        class="input num"
+        inputmode="numeric"
+        maxlength="10"
+        placeholder="For example 1001"
+        aria-label="Order number"
+        aria-describedby="track-help track-error"
+        (input)="orderError.set('')"
+      />
+      <button type="submit" class="btn">Search</button>
+      <p id="track-error" role="alert">{{ orderError() }}</p>
+    </div>
+  </form>
+</section>

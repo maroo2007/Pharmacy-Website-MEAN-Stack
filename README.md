@@ -4,11 +4,11 @@ An online pharmacy: customers order products and pay on delivery, staff prepare 
 
 Built with Angular, Express, Node.js and Supabase (PostgreSQL and Storage).
 
-The API is built and tested. The Angular app is not built yet.
+## Run it
 
-## Run the API
+You need Node.js 24.15 or newer (22.22.3 works too). The API and the site run in two terminals.
 
-You need Node.js 22 or newer.
+### API
 
 ```bash
 cd backend
@@ -24,6 +24,21 @@ npm run dev
 ```
 
 The API runs on http://localhost:3000/api. With `DATABASE_URL` empty it uses a local PostgreSQL database in `backend/.data`, so you don't need a Supabase account to try it.
+
+### Site
+
+```bash
+cd frontend
+npm install
+npm start
+```
+
+Open http://localhost:4200. The dev server passes `/api` to port 3000, so keep the API running and leave `CLIENT_URL` as `http://localhost:4200`.
+
+Two things are easy to change:
+
+- **Colours**: `data-palette` in `frontend/src/index.html` is `green` or `blue`. The colours themselves are at the top of `frontend/src/styles.css`.
+- **Name, phone, email and address**: `frontend/src/app/core/site.ts`. Empty details stay hidden on the site.
 
 ## Use Supabase
 
@@ -46,8 +61,8 @@ Signing up always creates a customer. Only an admin can create staff and admin a
 ## Tests
 
 ```bash
-cd backend
-npm test
+cd backend && npm test
+cd frontend && npm test
 ```
 
-The tests run against an in-memory PostgreSQL database built from the same migrations.
+The API tests run against an in-memory PostgreSQL database built from the same migrations.
