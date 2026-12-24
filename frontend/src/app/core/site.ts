@@ -1,6 +1,6 @@
 /** Everything about the pharmacy that is not in the database. Empty contact details stay hidden on the site. */
 export const SITE = {
-  name: 'PharmaCo',
+  name: 'Mend',
   phone: '',
   email: '',
   address: '',

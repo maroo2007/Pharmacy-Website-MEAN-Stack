@@ -1,4 +1,4 @@
-# PharmaCo
+# Mend
 
 An online pharmacy: customers order products and pay on delivery, staff prepare the orders, and admins run the shop.
 

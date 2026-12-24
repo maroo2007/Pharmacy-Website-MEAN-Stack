@@ -11,7 +11,7 @@ const storage = await createStorage(config);
 const server = createApp({ db, storage, config }).listen(config.PORT, (err) => {
   if (err) throw err;
   const where = config.DATABASE_URL ? 'Supabase' : 'local';
-  console.log(`PharmaCo API on http://localhost:${config.PORT}/api (${where} database)`);
+  console.log(`Mend API on http://localhost:${config.PORT}/api (${where} database)`);
 });
 
 for (const signal of ['SIGINT', 'SIGTERM']) {

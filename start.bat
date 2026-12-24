@@ -1,6 +1,6 @@
 @echo off
 setlocal
-title PharmaCo
+title Mend
 cd /d "%~dp0"
 set "NG_CLI_ANALYTICS=false"
 set "SITE=http://localhost:4200"
@@ -28,18 +28,18 @@ if not exist "frontend\node_modules" (
 
 rem A part that is already running is left alone.
 curl -s -f -m 10 -o nul http://localhost:3000/api/products
-if errorlevel 1 start "PharmaCo API" /min /d "%~dp0backend" cmd /k npm run dev
+if errorlevel 1 start "Mend API" /min /d "%~dp0backend" cmd /k npm run dev
 curl -s -f -m 10 -o nul %SITE%
-if errorlevel 1 start "PharmaCo site" /min /d "%~dp0frontend" cmd /k npm start
+if errorlevel 1 start "Mend site" /min /d "%~dp0frontend" cmd /k npm start
 
-echo Starting PharmaCo. The first time takes about a minute.
+echo Starting Mend. The first time takes about a minute.
 set /a tries=0
 :wait
 curl -s -f -m 10 -o nul %SITE%/api/products
 if not errorlevel 1 goto ready
 set /a tries+=1
 if %tries% geq 60 (
-  echo It did not start. Look for the error in the "PharmaCo API" and "PharmaCo site" windows.
+  echo It did not start. Look for the error in the "Mend API" and "Mend site" windows.
   goto fail
 )
 ping -n 3 127.0.0.1 >nul
@@ -48,8 +48,8 @@ goto wait
 :ready
 start "" %SITE%
 echo.
-echo PharmaCo is running at %SITE%
-echo To stop it, close the "PharmaCo API" and "PharmaCo site" windows.
+echo Mend is running at %SITE%
+echo To stop it, close the "Mend API" and "Mend site" windows.
 ping -n 9 127.0.0.1 >nul
 exit /b 0
 

@@ -4,7 +4,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import { unauthorized } from './errors.js';
 
-export const REFRESH_COOKIE = 'pharmaco_refresh';
+export const REFRESH_COOKIE = 'mend_refresh';
 const ACCESS_SECONDS = 15 * 60;
 const REFRESH_MS = 7 * 24 * 60 * 60 * 1000;
 const hash = (token) => createHash('sha256').update(token).digest('hex');
