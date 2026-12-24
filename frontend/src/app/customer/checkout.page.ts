@@ -12,10 +12,11 @@ import { Field } from '../shared/field';
 import { Icon } from '../shared/icon';
 import { Message } from '../shared/message';
 import { PricePipe } from '../shared/price.pipe';
+import { CardForm, cardGroup } from './card-form';
 
 @Component({
   selector: 'app-checkout-page',
-  imports: [ReactiveFormsModule, RouterLink, Field, Icon, Message, PricePipe],
+  imports: [ReactiveFormsModule, RouterLink, CardForm, Field, Icon, Message, PricePipe],
   template: `
     <div class="container page">
       <h1>Checkout</h1>
@@ -63,11 +64,28 @@ import { PricePipe } from '../shared/price.pipe';
 
               <section aria-labelledby="pay">
                 <h2 id="pay">How do you want to pay?</h2>
-                <label class="option">
-                  <input type="radio" name="payment" checked />
-                  <app-icon name="banknote" [size]="26" [stroke]="1.6" />
-                  <span><strong>Cash on delivery</strong> Pay the person who brings the order</span>
-                </label>
+                <div class="options" role="radiogroup" aria-labelledby="pay">
+                  <label class="option">
+                    <input type="radio" name="payment" [checked]="!byCard()" (change)="byCard.set(false)" />
+                    <app-icon name="banknote" [size]="26" [stroke]="1.6" />
+                    <span><strong>Cash on delivery</strong> Pay the person who brings the order</span>
+                  </label>
+                  <label class="option">
+                    <input type="radio" name="payment" [checked]="byCard()" (change)="byCard.set(true)" />
+                    <app-icon name="credit-card" [size]="26" [stroke]="1.6" />
+                    <span><strong>Card</strong> Visa or Mastercard</span>
+                  </label>
+                </div>
+                @if (byCard()) {
+                  <p class="notice trial">
+                    <app-icon name="circle-alert" />
+                    <span>
+                      Card payment isn't switched on yet. We don't charge, send or save your card, and you pay for this order in cash when
+                      it arrives.
+                    </span>
+                  </p>
+                  <app-card-form [group]="card" />
+                }
               </section>
             </div>
 
@@ -141,13 +159,32 @@ import { PricePipe } from '../shared/price.pipe';
       align-items: center;
       gap: 14px;
       padding: 14px 18px;
-      border: 1px solid var(--c-600);
+      border: 1px solid var(--line-strong);
       border-radius: var(--r);
-      background: var(--c-100);
       font-size: 14px;
       cursor: pointer;
+      transition:
+        background-color var(--fast),
+        border-color var(--fast);
+    }
+    .option:hover {
+      border-color: var(--c-600);
+    }
+    .option:has(:checked) {
+      border-color: var(--c-600);
+      background: var(--c-100);
+    }
+    .options {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+      gap: 12px 16px;
+    }
+    .notice.trial {
+      margin: 16px 0 24px;
+      font-size: 14px;
     }
     .option input {
+      flex: none;
       width: 20px;
       height: 20px;
     }
@@ -228,19 +265,22 @@ export class CheckoutPage implements HasUnsavedChanges {
     phone: [inject(AuthService).user()?.phone ?? '', [filled, PHONE]],
   });
   protected c = this.form.controls;
+  protected byCard = signal(false);
+  protected card = cardGroup(inject(NonNullableFormBuilder));
 
   constructor() {
     if (this.cart.cart()) this.cart.load();
   }
 
   hasUnsavedChanges() {
-    return this.form.dirty && !this.done;
+    return (this.form.dirty || this.card.dirty) && !this.done;
   }
 
   protected submit() {
     this.problem.set('');
     if (this.busy()) return;
-    if (this.form.invalid) return showInvalid(this.form, this.host.nativeElement);
+    const wrong = [this.form, ...(this.byCard() ? [this.card] : [])].filter((f) => f.invalid);
+    if (wrong.length) return wrong.forEach((f) => showInvalid(f, this.host.nativeElement));
     this.busy.set(true);
     this.http.post<{ order: Order }>('/api/orders', this.form.getRawValue()).subscribe({
       next: ({ order }) => {

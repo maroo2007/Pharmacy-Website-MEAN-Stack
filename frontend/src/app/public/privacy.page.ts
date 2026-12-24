@@ -17,7 +17,10 @@ import { SITE } from '../core/site';
         <li>Your orders: the products, the delivery address, the phone number for the delivery and the status.</li>
         <li>Job applications: everything you type in the application form.</li>
       </ul>
-      <p>We never ask for a card number. Your password is stored scrambled, so our staff can't read it.</p>
+      <p>
+        Card details you type at checkout stay in your browser. We don't send or save them. Your password is stored scrambled, so our staff
+        can't read it.
+      </p>
 
       <h2>Who can see it</h2>
       <p>
