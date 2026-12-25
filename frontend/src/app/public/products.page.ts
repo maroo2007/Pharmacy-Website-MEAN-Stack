@@ -9,6 +9,7 @@ import { Icon } from '../shared/icon';
 import { Message } from '../shared/message';
 import { Pager } from '../shared/pager';
 import { ProductCard } from '../shared/product-card';
+import { Words } from '../shared/words';
 
 const SORTS: { value: ProductSort; label: string }[] = [
   { value: 'name', label: 'Name, A to Z' },
@@ -19,7 +20,7 @@ const SORTS: { value: ProductSort; label: string }[] = [
 
 @Component({
   selector: 'app-products-page',
-  imports: [RouterLink, Icon, Message, Pager, ProductCard],
+  imports: [RouterLink, Icon, Message, Pager, ProductCard, Words],
   template: `
     <div class="container page">
       <nav class="breadcrumbs" aria-label="Breadcrumb">
@@ -34,7 +35,9 @@ const SORTS: { value: ProductSort; label: string }[] = [
 
       <div class="page-head">
         <div>
-          <h1>{{ heading() }}</h1>
+          @for (h of [heading()]; track h) {
+            <h1><app-words [text]="h" /></h1>
+          }
           <p class="count" aria-live="polite">
             @if (list.hasValue()) {
               {{ list.value().total }} {{ list.value().total === 1 ? 'product' : 'products' }}
@@ -86,7 +89,7 @@ const SORTS: { value: ProductSort; label: string }[] = [
             />
           } @else if (list.hasValue()) {
             @if (list.value().items.length) {
-              <div class="grid">
+              <div class="grid arrive">
                 @for (p of list.value().items; track p.id) {
                   <app-product-card [product]="p" />
                 }
@@ -139,9 +142,12 @@ const SORTS: { value: ProductSort; label: string }[] = [
       top: 98px;
       display: grid;
       gap: 2px;
+      max-height: calc(100vh - 116px);
       padding: 12px;
       border-radius: var(--r-lg);
       background: var(--c-100);
+      overflow-y: auto;
+      scrollbar-width: thin;
     }
     .filters a {
       display: flex;
@@ -210,6 +216,7 @@ const SORTS: { value: ProductSort; label: string }[] = [
       .filters {
         position: static;
         display: flex;
+        max-height: none;
         gap: 8px;
         margin-inline: calc(-1 * var(--gutter));
         padding: 0 var(--gutter);

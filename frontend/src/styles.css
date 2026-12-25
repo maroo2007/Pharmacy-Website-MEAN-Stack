@@ -408,7 +408,7 @@ a.chip:hover {
   align-items: center;
   gap: 16px;
 }
-.two-line h2 span {
+.two-line h2 > span {
   display: block;
   font-weight: 400;
 }
@@ -630,6 +630,56 @@ select.input {
   to {
     transform: rotate(1turn);
   }
+}
+
+/* ---------- Entrances ---------- */
+/* Words rise into place behind a small mask. app-words writes the markup. */
+.word {
+  display: inline-block;
+  margin-block: -0.14em;
+  padding-block: 0.14em;
+  overflow: hidden;
+  vertical-align: top;
+}
+.word > span {
+  display: inline-block;
+  animation: word 760ms var(--ease) backwards;
+  animation-delay: calc(min(var(--i, 0), 12) * 45ms);
+}
+@keyframes word {
+  from {
+    transform: translateY(115%);
+  }
+}
+/* A list arrives one item after another. */
+.arrive > * {
+  animation: arrive 560ms var(--ease) backwards;
+}
+.arrive > :nth-child(2) {
+  animation-delay: 50ms;
+}
+.arrive > :nth-child(3) {
+  animation-delay: 100ms;
+}
+.arrive > :nth-child(4) {
+  animation-delay: 150ms;
+}
+.arrive > :nth-child(5) {
+  animation-delay: 200ms;
+}
+.arrive > :nth-child(n + 6) {
+  animation-delay: 250ms;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+/* appReveal holds the first frame until the element is on screen. */
+.waiting .word > span,
+.waiting.arrive > * {
+  animation-play-state: paused;
 }
 
 /* ---------- Page changes ---------- */

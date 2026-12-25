@@ -34,6 +34,11 @@ export interface Category {
   count: number;
 }
 
+/** A category on the home page, with its first few products. */
+export interface Shelf extends Category {
+  products: Product[];
+}
+
 export interface CartItem {
   product: Product;
   quantity: number;

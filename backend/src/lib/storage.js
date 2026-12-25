@@ -1,4 +1,5 @@
 // Product images are public. Profile photos are private and get short-lived links.
+// A name that starts with / is a picture that ships with the site, not an upload.
 import { randomUUID } from 'node:crypto';
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -7,6 +8,7 @@ import { badRequest } from './errors.js';
 
 const PRODUCTS = 'products';
 const PHOTOS = 'photos';
+const shipped = (name) => name?.startsWith('/');
 export const uploadsDir = fileURLToPath(new URL('../../uploads', import.meta.url));
 
 /** Trusts the file's first bytes, never its name or the type the browser claims. */
@@ -17,8 +19,18 @@ export function imageType(buffer) {
   throw badRequest('Use a JPG, PNG or WebP image', 'BAD_IMAGE');
 }
 
-export async function createStorage({ SUPABASE_URL, SUPABASE_SECRET_KEY }) {
-  return SUPABASE_URL ? supabaseStorage(SUPABASE_URL, SUPABASE_SECRET_KEY) : localStorage();
+export async function createStorage({ SUPABASE_URL, SUPABASE_SECRET_KEY, DEMO }) {
+  const store = SUPABASE_URL ? await supabaseStorage(SUPABASE_URL, SUPABASE_SECRET_KEY) : localStorage();
+  return {
+    ...store,
+    ...(DEMO && {
+      save: async () => {
+        throw badRequest('This demo does not store pictures', 'NO_UPLOADS');
+      },
+    }),
+    remove: async (bucket, name) => (shipped(name) ? undefined : store.remove(bucket, name)),
+    productUrl: (name) => (shipped(name) ? name : store.productUrl(name)),
+  };
 }
 
 async function supabaseStorage(url, key) {

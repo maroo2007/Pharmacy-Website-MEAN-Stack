@@ -42,7 +42,8 @@ export function authRoutes({ db, storage, sessions, limits, auth, config }) {
   // These two act on a cookie the browser sends by itself, so they only answer our own site.
   function ownSite(req, _res, next) {
     const origin = req.get('origin');
-    next(origin && origin !== config.CLIENT_URL ? forbidden('This request came from another site', 'BAD_ORIGIN') : undefined);
+    const ours = !origin || origin === config.CLIENT_URL || origin === `${req.protocol}://${req.get('host')}`;
+    next(!ours ? forbidden('This request came from another site', 'BAD_ORIGIN') : undefined);
   }
 
   router.post('/signup', limits.signup, upload.single('photo'), async (req, res) => {

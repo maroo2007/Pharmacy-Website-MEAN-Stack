@@ -6,6 +6,7 @@ import { fields, like, parse, upload, uuidParam } from '../middleware/validate.j
 
 export const LOW_STOCK = 5;
 const PAGE_SIZE = 24;
+const SHELF_SIZE = 4;
 
 const flag = z.enum(['true', 'false']).transform((v) => v === 'true');
 const listSchema = z.object({
@@ -18,9 +19,7 @@ const manageSchema = listSchema.extend({ low: flag.optional(), archived: flag.op
 
 // Numbers arrive as text in a multipart form. Number('') is 0, so empty text is refused first.
 const number = (message) => z.union([z.number(), z.string().trim().min(1, message)], message).pipe(z.coerce.number(message));
-const stock = number('Enter the stock count').pipe(
-  z.number().int('Use a whole number').min(0, 'Stock cannot be negative').max(1000000),
-);
+const stock = number('Enter the stock count').pipe(z.number().int('Use a whole number').min(0, 'Stock cannot be negative').max(1000000));
 const productSchema = z.object({
   name: fields.line('a name'),
   description: fields.line('a description', 2000),
@@ -73,6 +72,23 @@ export function productRoutes({ db, storage, auth }) {
     res.json({ items });
   });
 
+  // Every category with its first few products, for the home page.
+  router.get('/shelves', async (_req, res) => {
+    const rows = await db.query(
+      `select * from (
+         select *, row_number() over (partition by category order by created_at, id)::int as place,
+                count(*) over (partition by category)::int as total
+           from products where is_active) p
+        where place <= ${SHELF_SIZE} order by category, place`,
+    );
+    const shelves = new Map();
+    for (const row of rows) {
+      if (!shelves.has(row.category)) shelves.set(row.category, { name: row.category, count: row.total, products: [] });
+      shelves.get(row.category).products.push(dto(row));
+    }
+    res.json({ items: [...shelves.values()] });
+  });
+
   // The staff and admin list, archived products included.
   router.get('/manage', auth.requireRole('staff', 'admin'), async (req, res) => {
     const input = parse(manageSchema, req.query);
@@ -111,16 +127,7 @@ export function productRoutes({ db, storage, auth }) {
               count_in_stock = coalesce($6, count_in_stock), is_active = coalesce($7, is_active),
               image_path = coalesce($8, image_path), updated_at = now()
         where id = $1 returning *`,
-      [
-        id,
-        p.name ?? null,
-        p.description ?? null,
-        p.category ?? null,
-        p.price ?? null,
-        p.countInStock ?? null,
-        p.isActive ?? null,
-        image,
-      ],
+      [id, p.name ?? null, p.description ?? null, p.category ?? null, p.price ?? null, p.countInStock ?? null, p.isActive ?? null, image],
     );
     if (image) await storage.remove('products', before.image_path);
     res.json({ product: dto(row) });
@@ -128,20 +135,17 @@ export function productRoutes({ db, storage, auth }) {
 
   router.patch('/:id/stock', auth.requireRole('staff', 'admin'), async (req, res) => {
     const { countInStock } = parse(z.object({ countInStock: stock }), req.body);
-    const [row] = await db.query(
-      'update products set count_in_stock = $2, updated_at = now() where id = $1 returning *',
-      [uuidParam(req), countInStock],
-    );
+    const [row] = await db.query('update products set count_in_stock = $2, updated_at = now() where id = $1 returning *', [
+      uuidParam(req),
+      countInStock,
+    ]);
     if (!row) throw notFound('Product not found');
     res.json({ product: dto(row) });
   });
 
   // Archived, never deleted: old orders still point to it. PUT with isActive: true brings it back.
   router.delete('/:id', auth.requireRole('admin'), async (req, res) => {
-    const [row] = await db.query(
-      'update products set is_active = false, updated_at = now() where id = $1 returning id',
-      [uuidParam(req)],
-    );
+    const [row] = await db.query('update products set is_active = false, updated_at = now() where id = $1 returning id', [uuidParam(req)]);
     if (!row) throw notFound('Product not found');
     res.status(204).end();
   });

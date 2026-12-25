@@ -12,9 +12,17 @@ const ICONS: Record<string, string> = {
   'first-aid': 'bandage',
   devices: 'thermometer',
   'skin-care': 'droplets',
+  'digestive-health': 'leaf',
+  'oral-care': 'smile',
+  'baby-care': 'baby',
+  'eye-care': 'eye',
+  'hair-and-body': 'bath',
 };
+
+/** The categories that have a picture of their own. */
+const PICTURES = ['pain-relief', 'vitamins', 'allergy', 'cold-and-flu', 'first-aid', 'devices', 'skin-care'];
 
 export const categoryIcon = (name: string) => ICONS[slug(name)] ?? 'briefcase-medical';
 
-/** Shown when a product has no image of its own. A category added later gets the plain box. */
-export const categoryImage = (name: string) => `/img/category/${ICONS[slug(name)] ? slug(name) : 'default'}.webp`;
+/** Shown when a product has no image of its own. The other categories get the plain box. */
+export const categoryImage = (name: string) => `/img/category/${PICTURES.includes(slug(name)) ? slug(name) : 'default'}.webp`;

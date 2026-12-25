@@ -2,11 +2,12 @@ import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { after, before, test } from 'node:test';
 import bcrypt from 'bcryptjs';
+import { addCatalogue, catalogue } from '../catalogue.js';
 import { createApp } from '../src/app.js';
 import { loadConfig } from '../src/config.js';
 import { connectLocal } from '../src/db.js';
 import { ApiError } from '../src/lib/errors.js';
-import { imageType } from '../src/lib/storage.js';
+import { createStorage, imageType } from '../src/lib/storage.js';
 
 const PASSWORD = randomBytes(12).toString('hex');
 const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), randomBytes(32)]);
@@ -89,7 +90,15 @@ test('one login form returns the role saved on each account', async () => {
 });
 
 test('signup always makes a customer, whatever the request asks for', async () => {
-  const body = { name: 'Eve', email: ' EVE@Test.dev ', phone: '01012345678', password: PASSWORD, role: 'admin', adminCode: 'x', is_active: false };
+  const body = {
+    name: 'Eve',
+    email: ' EVE@Test.dev ',
+    phone: '01012345678',
+    password: PASSWORD,
+    role: 'admin',
+    adminCode: 'x',
+    is_active: false,
+  };
   const res = await call('POST', '/auth/signup', { body });
   assert.equal(res.status, 201);
   assert.equal(res.body.user.role, 'customer');
@@ -119,11 +128,23 @@ test('every staff and admin route refuses customers and guests', async () => {
   const c = await person();
   const s = await person('staff');
   const admin = [
-    ['POST', '/products'], ['PUT', `/products/${id}`], ['DELETE', `/products/${id}`], ['GET', '/users'], ['POST', '/users'],
-    ['PATCH', `/users/${c.id}/role`], ['PATCH', `/users/${c.id}/status`], ['GET', '/applications'],
-    ['GET', `/applications/${id}`], ['GET', '/admin/stats'],
+    ['POST', '/products'],
+    ['PUT', `/products/${id}`],
+    ['DELETE', `/products/${id}`],
+    ['GET', '/users'],
+    ['POST', '/users'],
+    ['PATCH', `/users/${c.id}/role`],
+    ['PATCH', `/users/${c.id}/status`],
+    ['GET', '/applications'],
+    ['GET', `/applications/${id}`],
+    ['GET', '/admin/stats'],
   ];
-  const staff = [['GET', '/products/manage'], ['PATCH', `/products/${id}/stock`], ['GET', '/orders'], ['PATCH', '/orders/1001/status']];
+  const staff = [
+    ['GET', '/products/manage'],
+    ['PATCH', `/products/${id}/stock`],
+    ['GET', '/orders'],
+    ['PATCH', '/orders/1001/status'],
+  ];
   for (const [method, path] of [...admin, ...staff]) {
     assert.equal((await call(method, path)).status, 401, `guest ${method} ${path}`);
     assert.equal((await call(method, path, { token: c.token })).status, 403, `customer ${method} ${path}`);
@@ -242,6 +263,24 @@ test('the admin adds, edits and archives products', async () => {
   assert.equal((await call('GET', path)).status, 200);
 });
 
+test('the sample products are added once and fill the home page shelves', async () => {
+  await addCatalogue(db);
+  assert.equal(await addCatalogue(db), 0);
+  const { items } = (await call('GET', '/products/shelves')).body;
+  const names = new Set(catalogue.map((p) => p.category));
+  for (const s of items.filter((i) => names.has(i.name))) {
+    assert.ok(s.products.length >= 1 && s.products.length <= 4 && s.products.length <= s.count);
+    assert.ok(s.products.every((p) => p.category === s.name && p.isActive));
+  }
+  assert.ok([...names].every((n) => items.some((i) => i.name === n)));
+
+  // Pictures that ship with the site are linked as they are, and never deleted.
+  const local = await createStorage({});
+  assert.equal(local.productUrl(catalogue[0].image), catalogue[0].image);
+  assert.equal(local.productUrl('a.webp'), '/api/uploads/products/a.webp');
+  await assert.rejects((await createStorage({ DEMO: '1' })).save('photos', PNG), { code: 'NO_UPLOADS' });
+});
+
 test('bad product input and fake images are refused', async () => {
   const a = await person('admin');
   const good = { name: 'X', description: 'Y', category: 'Z', price: 1, countInStock: 1 };
@@ -296,6 +335,8 @@ test('logout ends the session, and other sites cannot use the cookie', async () 
   const p = await person();
   const evil = { origin: 'https://evil.test' };
   assert.equal((await call('POST', '/auth/refresh', { cookie: p.cookie, headers: evil })).status, 403);
+  // The address the site was opened on counts as our own, whatever CLIENT_URL says.
+  assert.equal((await call('POST', '/auth/refresh', { headers: { origin: new URL(base).origin } })).status, 401);
   const next = await call('POST', '/auth/refresh', { cookie: p.cookie, headers: { origin: 'http://localhost:4200' } });
   assert.equal((await call('POST', '/auth/logout', { cookie: next.cookie })).status, 204);
   assert.equal((await call('POST', '/auth/refresh', { cookie: next.cookie })).status, 401);
@@ -326,8 +367,15 @@ test('a person edits their own profile', async () => {
 test('job applications are saved and the admin can read them', async () => {
   const a = await person('admin');
   const body = {
-    firstName: 'Ali', lastName: 'Nour', address: 'Giza', email: 'ali@test.dev', phone: '01012345678',
-    education: 'BSc Pharmacy', position: 'Pharmacist', expectedSalary: '', startDate: '2027-01-15',
+    firstName: 'Ali',
+    lastName: 'Nour',
+    address: 'Giza',
+    email: 'ali@test.dev',
+    phone: '01012345678',
+    education: 'BSc Pharmacy',
+    position: 'Pharmacist',
+    expectedSalary: '',
+    startDate: '2027-01-15',
   };
   assert.equal((await call('POST', '/applications', { body })).status, 201);
   assert.equal((await call('POST', '/applications', { body: { ...body, position: 'CEO' } })).status, 400);
@@ -364,6 +412,8 @@ test('bad ids, bad JSON and unknown routes answer cleanly', async () => {
 });
 
 test('every table has Row Level Security on', async () => {
-  const rows = await db.query("select relname from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity");
+  const rows = await db.query(
+    "select relname from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity",
+  );
   assert.deepEqual(rows, []);
 });

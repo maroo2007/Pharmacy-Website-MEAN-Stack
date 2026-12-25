@@ -72,7 +72,9 @@ import { Logo } from './logo';
               [attr.aria-label]="'Cart, ' + cart.count() + (cart.count() === 1 ? ' item' : ' items')"
             >
               <app-icon name="shopping-bag" [size]="24" [stroke]="1.8" />
-              <span class="count num">{{ cart.count() }}</span>
+              @for (n of [cart.count()]; track n) {
+                <span class="count num">{{ n }}</span>
+              }
             </a>
           }
         </nav>
@@ -232,6 +234,12 @@ import { Logo } from './logo';
       color: #3a2000;
       font-size: 11px;
       font-weight: 700;
+      animation: count 360ms var(--ease);
+    }
+    @keyframes count {
+      from {
+        transform: scale(0.5);
+      }
     }
 
     .shade {

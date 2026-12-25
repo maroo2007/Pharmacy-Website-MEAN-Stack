@@ -2,6 +2,7 @@ import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CatalogService } from '../core/catalog.service';
 import { Icon } from '../shared/icon';
+import { Words } from '../shared/words';
 
 interface Slide {
   heading: string;
@@ -41,7 +42,7 @@ const EVERY = 7000;
 
 @Component({
   selector: 'app-hero',
-  imports: [RouterLink, Icon],
+  imports: [RouterLink, Icon, Words],
   host: {
     '(mouseenter)': 'hover.set(true)',
     '(mouseleave)': 'hover.set(false)',
@@ -63,9 +64,9 @@ const EVERY = 7000;
           >
             <div class="words">
               @if (i === 0) {
-                <h1>{{ s.heading }}</h1>
+                <h1><app-words [text]="s.heading" /></h1>
               } @else {
-                <h2>{{ s.heading }}</h2>
+                <h2><app-words [text]="s.heading" /></h2>
               }
               <p>{{ s.text }}</p>
               <a class="btn" routerLink="/products" [queryParams]="s.category ? { category: s.category } : {}">{{ s.button }}</a>
@@ -180,17 +181,31 @@ const EVERY = 7000;
       max-height: 400px;
       object-fit: contain;
     }
-    .slide .words > *,
-    .slide img {
-      transform: translateX(28px);
-      transition: transform 900ms var(--ease);
+    /* The heading comes first, then the text, the button and the picture. A hidden slide keeps still. */
+    .slide.on .words p,
+    .slide.on .btn {
+      animation: follow 700ms 260ms var(--ease) backwards;
     }
-    .slide img {
-      transform: translateX(70px) scale(0.97);
+    .slide.on .btn {
+      animation-delay: 360ms;
     }
-    .slide.on .words > *,
     .slide.on img {
-      transform: none;
+      animation: set-down 1100ms 80ms var(--ease) backwards;
+    }
+    .slide:not(.on) ::ng-deep .word > span {
+      animation: none;
+    }
+    @keyframes follow {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+    }
+    @keyframes set-down {
+      from {
+        opacity: 0;
+        transform: translateY(-14px) scale(0.975);
+      }
     }
     .arrow {
       position: absolute;

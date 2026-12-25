@@ -3,7 +3,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { CatalogService } from '../core/catalog.service';
 import { errorMessage } from '../core/errors';
-import { List, Product } from '../core/models';
+import { List, Product, Shelf } from '../core/models';
 import { SITE } from '../core/site';
 import { Carousel } from '../shared/carousel';
 import { categoryIcon } from '../shared/category';
@@ -12,11 +12,13 @@ import { Message } from '../shared/message';
 import { PricePipe } from '../shared/price.pipe';
 import { ProductCard } from '../shared/product-card';
 import { ProductImage } from '../shared/product-image';
+import { Reveal } from '../shared/reveal';
+import { Words } from '../shared/words';
 import { Hero } from './hero';
 
 @Component({
   selector: 'app-home-page',
-  imports: [RouterLink, Carousel, Hero, Icon, Message, PricePipe, ProductCard, ProductImage],
+  imports: [RouterLink, Carousel, Hero, Icon, Message, PricePipe, ProductCard, ProductImage, Reveal, Words],
   templateUrl: './home.page.html',
   styleUrl: './home.page.css',
 })
@@ -29,16 +31,11 @@ export class HomePage {
   protected message = errorMessage;
 
   protected newest = httpResource<List<Product>>(() => '/api/products?sort=newest');
-  private products = computed(() => (this.newest.hasValue() ? this.newest.value().items : []));
-  protected arrivals = computed(() => this.products().slice(0, 4));
+  protected arrivals = computed(() => (this.newest.hasValue() ? this.newest.value().items.slice(0, 4) : []));
 
-  /** Each category with the products we already have for it. */
-  protected shelves = computed(() =>
-    this.catalog
-      .categories()
-      .map((c) => ({ ...c, products: this.products().filter((p) => p.category === c.name) }))
-      .filter((c) => c.products.length),
-  );
+  /** Each category with its first few products. */
+  protected stock = httpResource<{ items: Shelf[] }>(() => '/api/products/shelves');
+  protected shelves = computed(() => (this.stock.hasValue() ? this.stock.value().items : []));
   protected featured = computed(() => this.shelves().find((s) => s.name === 'Vitamins') ?? this.shelves()[0]);
   protected side = computed(() => this.shelves().find((s) => s.name === 'Skin Care') ?? this.shelves().at(-1));
   /** The two fullest shelves, apart from the one already at the top. */

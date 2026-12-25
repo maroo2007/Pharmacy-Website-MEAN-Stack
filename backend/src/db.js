@@ -6,17 +6,17 @@ import { fileURLToPath } from 'node:url';
 
 const migrationsDir = fileURLToPath(new URL('../../supabase/migrations/', import.meta.url));
 
-export async function connectDb({ DATABASE_URL: url, DATABASE_CA_FILE: caFile }) {
-  return url ? connectPg(url, caFile) : connectLocal(fileURLToPath(new URL('../.data', import.meta.url)));
+export async function connectDb({ DATABASE_URL: url, DATABASE_CA_FILE: caFile, DB_POOL: max }) {
+  return url ? connectPg(url, caFile, max) : connectLocal(fileURLToPath(new URL('../.data', import.meta.url)));
 }
 
-async function connectPg(connectionString, caFile) {
+async function connectPg(connectionString, caFile, max) {
   const { default: pg } = await import('pg');
   const local = /@(localhost|127\.0\.0\.1)[:/]/.test(connectionString);
   // Supabase signs its certificate with its own CA. Without that CA file the connection is
   // encrypted, but the server's identity is not checked.
   const ssl = caFile ? { ca: readFileSync(caFile, 'utf8') } : { rejectUnauthorized: false };
-  const pool = new pg.Pool({ connectionString, max: 10, ssl: local ? false : ssl });
+  const pool = new pg.Pool({ connectionString, max, ssl: local ? false : ssl });
   pool.on('error', (err) => console.error('Idle database connection failed:', err.message));
   return {
     query: async (sql, params) => (await pool.query(sql, params)).rows,

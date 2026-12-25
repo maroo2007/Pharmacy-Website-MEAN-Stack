@@ -51,19 +51,19 @@
   </nav>
 </div>
 
-@if (newest.error(); as e) {
+@if (newest.error() || stock.error(); as e) {
   <div class="container section">
     <app-message
       icon="circle-alert"
       heading="The products didn't load"
       [text]="message(e)"
       [retry]="true"
-      (again)="newest.reload(); catalog.reload()"
+      (again)="newest.reload(); stock.reload()"
     />
   </div>
 } @else {
   <section class="container section" aria-labelledby="top-categories">
-    <h2 id="top-categories" class="title">Top categories</h2>
+    <h2 id="top-categories" class="title" appReveal><app-words text="Top categories" /></h2>
     <app-carousel class="cats" label="Top categories">
       @for (s of shelves(); track s.name) {
         <a class="cat" routerLink="/products" [queryParams]="{ category: s.name }">
@@ -87,11 +87,13 @@
       <div class="head-row">
         <div class="two-line">
           <span class="tile big accent"><app-icon name="sparkles" [size]="26" [stroke]="1.8" /></span>
-          <h2 id="arrivals">New arrivals <span>fresh on the shelf</span></h2>
+          <h2 id="arrivals" appReveal>
+            <app-words text="New arrivals" /> <span><app-words text="fresh on the shelf" [from]="2" /></span>
+          </h2>
         </div>
         <a class="link" routerLink="/products">All products <app-icon name="arrow-right" /></a>
       </div>
-      <div class="grid">
+      <div class="grid arrive" appReveal>
         @for (p of arrivals(); track p.id) {
           <app-product-card [product]="p" />
         } @empty {
@@ -113,7 +115,7 @@
           <p>From the moment you place it until it's at your door.</p>
           <a class="btn" routerLink="/orders">See your orders</a>
         </div>
-        <ol>
+        <ol class="journey" appReveal>
           <li><app-icon name="clipboard-list" [size]="30" [stroke]="1.5" /> Placed</li>
           <li><app-icon name="package" [size]="30" [stroke]="1.5" /> Preparing</li>
           <li><app-icon name="truck" [size]="30" [stroke]="1.5" /> On its way</li>
@@ -127,7 +129,9 @@
     <div class="panel">
       <div class="two-line shelf-head">
         <span class="tile big"><app-icon name="star" [size]="26" [stroke]="1.8" /></span>
-        <h2 id="shelves">Browse the shelves <span>lowest price first</span></h2>
+        <h2 id="shelves" appReveal>
+          <app-words text="Browse the shelves" /> <span><app-words text="lowest price first" [from]="3" /></span>
+        </h2>
       </div>
       <div class="pills" role="group" aria-label="Category">
         <button type="button" class="pill" [attr.aria-pressed]="!tab()" (click)="tab.set('')">All</button>
@@ -168,7 +172,7 @@
 
 @if (needs().length) {
   <section class="container section" aria-labelledby="needs">
-    <h2 id="needs" class="title">For every need</h2>
+    <h2 id="needs" class="title" appReveal><app-words text="For every need" /></h2>
     @for (s of needs(); track s.name) {
       <div class="need panel">
         <div>
@@ -197,7 +201,7 @@
 <section class="about section" id="about" aria-labelledby="about-title">
   <div class="container">
     <div class="intro">
-      <h2 id="about-title">About {{ site.name }}</h2>
+      <h2 id="about-title" appReveal><app-words [text]="'About ' + site.name" /></h2>
       <p>
         {{ site.name }} is an online pharmacy. You choose what you need here, our staff pack it, and you pay in cash when it reaches your
         door. Nothing is charged before that.

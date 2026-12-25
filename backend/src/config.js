@@ -13,9 +13,11 @@ const schema = z
     CLIENT_URL: z.url().default('http://localhost:4200'),
     PORT: z.coerce.number().int().default(3000),
     TRUST_PROXY: z.coerce.number().int().min(0).default(0),
+    DB_POOL: z.coerce.number().int().min(1).default(10),
+    DEMO: z.literal('1').optional(),
     BCRYPT_COST: z.coerce.number().int().min(4).max(14).default(12),
   })
-  .refine((c) => c.NODE_ENV !== 'production' || (c.DATABASE_URL && c.SUPABASE_URL && c.SUPABASE_SECRET_KEY), {
+  .refine((c) => c.NODE_ENV !== 'production' || c.DEMO || (c.DATABASE_URL && c.SUPABASE_URL && c.SUPABASE_SECRET_KEY), {
     message: 'Production needs DATABASE_URL, SUPABASE_URL and SUPABASE_SECRET_KEY',
   });
 

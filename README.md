@@ -23,7 +23,7 @@ npm run seed
 npm run dev
 ```
 
-The API runs on http://localhost:3000/api. With `DATABASE_URL` empty it uses a local PostgreSQL database in `backend/.data`, so you don't need a Supabase account to try it.
+The API runs on http://localhost:3000/api. With `DATABASE_URL` empty it uses a local PostgreSQL database in `backend/.data`, so you don't need a Supabase account to try it. The sample products in `backend/catalogue.js` are added when it starts.
 
 ### Site
 
@@ -45,6 +45,21 @@ Two things are easy to change:
 1. Create a project and run the files in `supabase/migrations` in its SQL editor.
 2. Set `DATABASE_URL`, `DATABASE_CA_FILE`, `SUPABASE_URL` and `SUPABASE_SECRET_KEY` in `backend/.env`.
 3. Run `npm run seed`. It creates the storage buckets, the first admin and sample products.
+
+## Put it online
+
+`vercel.json` deploys the site and the API together on Vercel. The API runs as one function, `api/index.mjs`.
+
+With no settings the shop runs as a demo: its database lives in memory, so accounts, carts and orders disappear whenever Vercel restarts the function. To keep them, set these in the Vercel project and deploy again:
+
+| Name | Value |
+| --- | --- |
+| `DATABASE_URL` | Supabase connection string, transaction pooler |
+| `SUPABASE_URL` | Supabase project address |
+| `SUPABASE_SECRET_KEY` | Supabase secret key |
+| `JWT_SECRET` | At least 32 random characters |
+
+Run `npm run seed` once with the same database to create the first admin and the sample products.
 
 ## Roles
 

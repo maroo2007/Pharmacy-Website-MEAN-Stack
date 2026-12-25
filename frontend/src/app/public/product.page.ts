@@ -13,10 +13,11 @@ import { PricePipe } from '../shared/price.pipe';
 import { ProductCard } from '../shared/product-card';
 import { ProductImage } from '../shared/product-image';
 import { Quantity } from '../shared/quantity';
+import { Words } from '../shared/words';
 
 @Component({
   selector: 'app-product-page',
-  imports: [RouterLink, Carousel, Icon, Message, PricePipe, ProductCard, ProductImage, Quantity],
+  imports: [RouterLink, Carousel, Icon, Message, PricePipe, ProductCard, ProductImage, Quantity, Words],
   template: `
     <div class="container page">
       @if (loaded.error(); as e) {
@@ -64,7 +65,9 @@ import { Quantity } from '../shared/quantity';
           </div>
 
           <div class="info">
-            <h1>{{ p.name }}</h1>
+            @for (name of [p.name]; track name) {
+              <h1><app-words [text]="name" /></h1>
+            }
             <p class="desc">{{ p.description }}</p>
             <p class="price num">{{ p.price | price }}</p>
             @if (!p.countInStock) {
