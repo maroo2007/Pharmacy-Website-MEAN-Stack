@@ -127,11 +127,11 @@ export const catalogue = rows.map(([slug, name, category, description, price, st
 export async function addCatalogue(db) {
   const have = await db.query('select id, name from products');
   const missing = catalogue.filter((p) => !have.some((h) => h.name === p.name || h.id === p.id));
-  for (const p of missing) {
+  for (const [i, p] of missing.entries()) {
     await db.query(
       `insert into products (id, name, category, description, price, count_in_stock, image_path, created_at)
-       values ($1, $2, $3, $4, $5, $6, $7, clock_timestamp()) on conflict do nothing`,
-      [p.id, p.name, p.category, p.description, p.price, p.stock, p.image],
+       values ($1, $2, $3, $4, $5, $6, $7, now() - $8 * interval '1 second') on conflict do nothing`,
+      [p.id, p.name, p.category, p.description, p.price, p.stock, p.image, missing.length - i],
     );
   }
   return missing.length;

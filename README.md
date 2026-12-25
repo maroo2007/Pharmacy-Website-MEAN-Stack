@@ -50,14 +50,13 @@ Two things are easy to change:
 
 `vercel.json` deploys the site and the API together on Vercel. The API runs as one function, `api/index.mjs`.
 
-With no settings the shop runs as a demo: its database lives in memory, so accounts, carts and orders disappear whenever Vercel restarts the function. To keep them, set these in the Vercel project and deploy again:
+With no settings the shop runs as a demo: people can browse, but its database lives in memory, so accounts, carts and orders do not last. To run it properly, set these in the Vercel project and deploy again:
 
 | Name | Value |
 | --- | --- |
 | `DATABASE_URL` | Supabase connection string, transaction pooler |
 | `SUPABASE_URL` | Supabase project address |
 | `SUPABASE_SECRET_KEY` | Supabase secret key |
-| `JWT_SECRET` | At least 32 random characters |
 
 Run `npm run seed` once with the same database to create the first admin and the sample products.
 
